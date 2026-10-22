@@ -163,7 +163,7 @@ class TLSClient(Session):
                    headers["App-Platform"] = "WebPlayer"
                    kwargs["headers"] = headers
                 response = self.execute_request(method.upper(), url, **kwargs)
-            except TLSClientExeption as e:
+            except TLSClientException as e:
                 err = str(e)
                 continue
             else:
@@ -218,7 +218,7 @@ class TLSClient(Session):
         response = self.build_request("GET", url, allow_redirects=True, **kwargs)
 
         if response is None:
-            raise TLSClientExeption("Request kept failing after retries.")
+            raise TLSClientException("Request kept failing after retries.")
 
         return self.parse_response(response, "GET", True)
 
@@ -237,7 +237,7 @@ class TLSClient(Session):
         response = self.build_request("POST", url, allow_redirects=True, **kwargs)
 
         if response is None:
-            raise TLSClientExeption("Request kept failing after retries.")
+            raise TLSClientException("Request kept failing after retries.")
 
         return self.parse_response(response, "POST", danger)
 
@@ -256,6 +256,6 @@ class TLSClient(Session):
         response = self.build_request("PUT", url, allow_redirects=True, **kwargs)
 
         if response is None:
-            raise TLSClientExeption("Request kept failing after retries.")
+            raise TLSClientException("Request kept failing after retries.")
 
         return self.parse_response(response, "PUT", danger)
