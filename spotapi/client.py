@@ -39,12 +39,13 @@ def get_latest_totp_secret() -> Tuple[int, bytearray]:
         return _secret_cache
 
     try:
-        url = "https://code.thetadev.de/ThetaDev/spotify-secrets/raw/branch/main/secrets/secretDict.json"
-        response = requests.get(url, timeout=5)
-        if not response.ok:
-            raise BaseClientError(f"Failed to fetch secrets: {response.status_code}")
+    #    url = "https://code.thetadev.de/ThetaDev/spotify-secrets/raw/branch/main/secrets/secretDict.json"
+    #    response = requests.get(url, timeout=5)
+      #  if not response.ok:
+    #        raise BaseClientError(f"Failed to fetch secrets: {response.status_code}")
 
-        secrets = response.json()
+     #   secrets = response.json()
+        secrets = {"59":[123,105,79,70,110,59,52,125,60,49,80,70,89,75,80,86,63,53,123,37,117,49,52,93,77,62,47,86,48,104,68,72],"60":[79,109,69,123,90,65,46,74,94,34,58,48,70,71,92,85,122,63,91,64,87,87],"61":[44,55,47,42,70,40,34,114,76,74,50,111,120,97,75,76,94,102,43,69,49,120,118,80,64,78]}
         version = max(secrets, key=int)
         secret_list = secrets[version]
 
