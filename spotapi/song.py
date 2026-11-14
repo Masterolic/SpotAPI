@@ -36,6 +36,64 @@ class Song:
         self.playlist = playlist
         self.base = BaseClient(client=playlist.login.client if playlist else client)
 
+    def get_internal_track_recommendations(
+        self, uri: str, /, limit: int = 5
+    ) -> Mapping[str, Any]:
+        """
+        Gets track recommendations from Spotify's internal-link recommender.
+
+        Parameters
+        ----------
+        uri : str
+            Full Spotify track URI, for example
+            "spotify:track:5yAfCVJwa3r9wAQSOfawqm".
+            This operation expects a Spotify URI, not a bare track ID or URL.
+        limit : int, default=5
+            Maximum number of recommended tracks to request.
+
+        Returns
+        -------
+        Mapping[str, Any]
+            Raw Spotify Pathfinder response.
+        """
+        if not isinstance(uri, str) or not uri.startswith("spotify:track:"):
+            raise ValueError(
+                'uri must be a Spotify track URI, e.g. "spotify:track:5yAfCVJwa3r9wAQSOfawqm"'
+            )
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+
+        url = "https://api-partner.spotify.com/pathfinder/v1/query"
+        params = {
+            "operationName": "internalLinkRecommenderTrack",
+            "variables": json.dumps(
+                {
+                    "uri": uri,
+                    "limit": limit,
+                }
+            ),
+            "extensions": json.dumps(
+                {
+                    "persistedQuery": {
+                        "version": 1,
+                        "sha256Hash": "642923b2e705fceb9984697c1620fecd42615fd8b116b8a9faf2786b389d3e4a",
+                    }
+                }
+            ),
+        }
+
+        resp = self.base.client.post(url, params=params, authenticate=True)
+
+        if resp.fail:
+            raise SongError(
+                "Could not get track recommendations", error=resp.error.string
+            )
+
+        if not isinstance(resp.response, Mapping):
+            raise SongError("Invalid JSON")
+
+        return resp.response
+
     def get_track_info(self, track_id: str) -> Mapping[str, Any]:
         """
         Gets information about a specific song.
