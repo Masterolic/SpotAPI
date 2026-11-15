@@ -110,26 +110,23 @@ class PublicAlbum:
         self,
         uri: str,
         /,
-        limit: int = 50,
+        limit: int = 300,
         *,
         offset: int = 0,
-        locale: str = "",
     ) -> Mapping[str, Any]:
         """
-        Gets tracks from an album.
+        Gets tracks from an album using Spotify's queryAlbumTracks operation.
 
         Parameters
         ----------
         uri : str
             Full Spotify album URI, for example
-            "spotify:album:3dHJCR8EWaAreNPgYimm4y".
+            "spotify:album:66VTDViVF2DqdYVsr6DUVk".
             This operation expects a Spotify URI, not a bare album ID or URL.
-        limit : int, default=50
+        limit : int, default=300
             Maximum number of tracks to request.
         offset : int, default=0
             Number of tracks to skip before returning results.
-        locale : str, default=""
-            Locale passed to Spotify. An empty string uses Spotify's default locale.
 
         Returns
         -------
@@ -138,22 +135,19 @@ class PublicAlbum:
         """
         if not isinstance(uri, str) or not uri.startswith("spotify:album:"):
             raise ValueError(
-                'uri must be a Spotify album URI, e.g. "spotify:album:3dHJCR8EWaAreNPgYimm4y"'
+                'uri must be a Spotify album URI, e.g. "spotify:album:66VTDViVF2DqdYVsr6DUVk"'
             )
         if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
             raise ValueError("limit must be a positive integer")
         if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
             raise ValueError("offset must be a non-negative integer")
-        if not isinstance(locale, str):
-            raise ValueError("locale must be a string")
 
         url = "https://api-partner.spotify.com/pathfinder/v1/query"
         params = {
-            "operationName": "getAlbum",
+            "operationName": "queryAlbumTracks",
             "variables": json.dumps(
                 {
                     "uri": uri,
-                    "locale": locale,
                     "offset": offset,
                     "limit": limit,
                 }
