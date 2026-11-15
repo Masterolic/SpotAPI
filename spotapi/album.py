@@ -106,6 +106,78 @@ class PublicAlbum:
 
         return resp.response
 
+    def get_album_tracks(
+        self,
+        uri: str,
+        /,
+        limit: int = 50,
+        *,
+        offset: int = 0,
+        locale: str = "",
+    ) -> Mapping[str, Any]:
+        """
+        Gets tracks from an album.
+
+        Parameters
+        ----------
+        uri : str
+            Full Spotify album URI, for example
+            "spotify:album:3dHJCR8EWaAreNPgYimm4y".
+            This operation expects a Spotify URI, not a bare album ID or URL.
+        limit : int, default=50
+            Maximum number of tracks to request.
+        offset : int, default=0
+            Number of tracks to skip before returning results.
+        locale : str, default=""
+            Locale passed to Spotify. An empty string uses Spotify's default locale.
+
+        Returns
+        -------
+        Mapping[str, Any]
+            Raw Spotify Pathfinder response.
+        """
+        if not isinstance(uri, str) or not uri.startswith("spotify:album:"):
+            raise ValueError(
+                'uri must be a Spotify album URI, e.g. "spotify:album:3dHJCR8EWaAreNPgYimm4y"'
+            )
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+        if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
+            raise ValueError("offset must be a non-negative integer")
+        if not isinstance(locale, str):
+            raise ValueError("locale must be a string")
+
+        url = "https://api-partner.spotify.com/pathfinder/v1/query"
+        params = {
+            "operationName": "getAlbum",
+            "variables": json.dumps(
+                {
+                    "uri": uri,
+                    "locale": locale,
+                    "offset": offset,
+                    "limit": limit,
+                }
+            ),
+            "extensions": json.dumps(
+                {
+                    "persistedQuery": {
+                        "version": 1,
+                        "sha256Hash": "0b6ce3511e1b02e4a40fa95440f992acbe85080eb308af9194322d708fc1914f",
+                    }
+                }
+            ),
+        }
+
+        resp = self.base.client.post(url, params=params, authenticate=True)
+
+        if resp.fail:
+            raise AlbumError("Could not get album tracks", error=resp.error.string)
+
+        if not isinstance(resp.response, Mapping):
+            raise AlbumError("Invalid JSON")
+
+        return resp.response
+
     def get_album_info(self, album_id: str, limit: int = 25, *, offset: int = 0) -> Mapping[str, Any]:
         """Gets the public public information"""
         url = "https://api-partner.spotify.com/pathfinder/v1/query"
