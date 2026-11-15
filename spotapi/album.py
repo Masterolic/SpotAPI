@@ -38,6 +38,74 @@ class PublicAlbum:
     #    self.album_id = album.split("album/")[-1] if "album" in album else album
   #      self.album_link = f"https://open.spotify.com/album/{self.album_id}"
 
+    def get_similar_albums_based_on_track(
+        self,
+        uri: str,
+        /,
+        limit: int = 50,
+        *,
+        albums_only: bool = True,
+    ) -> Mapping[str, Any]:
+        """
+        Gets albums similar to the album containing the specified track.
+
+        Parameters
+        ----------
+        uri : str
+            Full Spotify track URI, for example
+            "spotify:track:5yAfCVJwa3r9wAQSOfawqm".
+            This operation expects a Spotify URI, not a bare track ID or URL.
+        limit : int, default=50
+            Maximum number of similar albums to request.
+        albums_only : bool, default=True
+            Whether to return only album results.
+
+        Returns
+        -------
+        Mapping[str, Any]
+            Raw Spotify Pathfinder response.
+        """
+        if not isinstance(uri, str) or not uri.startswith("spotify:track:"):
+            raise ValueError(
+                'uri must be a Spotify track URI, e.g. "spotify:track:5yAfCVJwa3r9wAQSOfawqm"'
+            )
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+        if not isinstance(albums_only, bool):
+            raise ValueError("albums_only must be a boolean")
+
+        url = "https://api-partner.spotify.com/pathfinder/v1/query"
+        params = {
+            "operationName": "similarAlbumsBasedOnThisTrack",
+            "variables": json.dumps(
+                {
+                    "uri": uri,
+                    "limit": limit,
+                    "albumsOnly": albums_only,
+                }
+            ),
+            "extensions": json.dumps(
+                {
+                    "persistedQuery": {
+                        "version": 1,
+                        "sha256Hash": "1d1f93a737498adca2c892c73af87fc0b052afe4e1a33c989540c32413dfae17",
+                    }
+                }
+            ),
+        }
+
+        resp = self.base.client.post(url, params=params, authenticate=True)
+
+        if resp.fail:
+            raise AlbumError(
+                "Could not get similar albums", error=resp.error.string
+            )
+
+        if not isinstance(resp.response, Mapping):
+            raise AlbumError("Invalid JSON")
+
+        return resp.response
+
     def get_album_info(self, album_id: str, limit: int = 25, *, offset: int = 0) -> Mapping[str, Any]:
         """Gets the public public information"""
         url = "https://api-partner.spotify.com/pathfinder/v1/query"
