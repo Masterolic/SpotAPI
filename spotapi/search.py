@@ -34,14 +34,26 @@ class Search:
         limit: int = 20,
         *,
         offset: int = 0,
+        number_of_top_results: int | None = None,
         include_pre_releases: bool = True,
         include_album_pre_releases: bool = True,
     ) -> Mapping[str, Any]:
-        """Search Spotify; limit maps to numberOfTopResults and offset is passed through."""
+        """
+        Search Spotify.
+
+        Both limit and number_of_top_results are accepted for compatibility.
+        number_of_top_results, when supplied, takes precedence over limit.
+        """
         if not query:
             raise ValueError("Search query cannot be empty")
 
-        if limit < 1:
+        result_limit = (
+            number_of_top_results
+            if number_of_top_results is not None
+            else limit
+        )
+
+        if result_limit < 1:
             raise ValueError("limit must be greater than 0")
 
         if offset < 0:
@@ -52,7 +64,7 @@ class Search:
         payload = {
             "variables": {
                 "query": query,
-                "numberOfTopResults": limit,
+                "numberOfTopResults": result_limit,
                 "offset": offset,
                 "includePreReleases": include_pre_releases,
                 "includeAlbumPreReleases": include_album_pre_releases,
@@ -90,6 +102,7 @@ class Search:
         limit: int = 20,
         *,
         offset: int = 0,
+        number_of_top_results: int | None = None,
     ) -> Mapping[str, Any]:
         """Convenience alias for query_search."""
         try:
@@ -97,6 +110,7 @@ class Search:
                 query,
                 limit=limit,
                 offset=offset,
+                number_of_top_results=number_of_top_results,
             )
         except SearchError as e:
             if e.status_code == 401:
