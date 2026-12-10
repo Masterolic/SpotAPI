@@ -16,12 +16,6 @@ __all__ = ["Search"]
 class Search:
     """
     Search Spotify using the findTopResults operation used by Spotify Web.
-
-    Parameters
-    ----------
-    client : TLSClient, optional
-        A TLSClient used for making requests. A Chrome 120 client is used
-        by default.
     """
 
     __slots__ = ("base",)
@@ -37,31 +31,24 @@ class Search:
         self,
         query: str,
         /,
-        number_of_top_results: int = 20,
+        limit: int = 20,
         *,
         include_pre_releases: bool = True,
         include_album_pre_releases: bool = True,
     ) -> Mapping[str, Any]:
-        """
-        Search Spotify using the web player's findTopResults operation.
-
-        Returns
-        -------
-        Mapping[str, Any]
-            The raw Spotify Pathfinder response.
-        """
+        """Search Spotify; limit is sent as numberOfTopResults."""
         if not query:
             raise ValueError("Search query cannot be empty")
 
-        if number_of_top_results < 1:
-            raise ValueError("number_of_top_results must be greater than 0")
+        if limit < 1:
+            raise ValueError("limit must be greater than 0")
 
         url = "https://api-partner.spotify.com/pathfinder/v2/query"
 
         payload = {
             "variables": {
                 "query": query,
-                "numberOfTopResults": number_of_top_results,
+                "numberOfTopResults": limit,
                 "includePreReleases": include_pre_releases,
                 "includeAlbumPreReleases": include_album_pre_releases,
             },
@@ -95,14 +82,11 @@ class Search:
         self,
         query: str,
         /,
-        number_of_top_results: int = 20,
+        limit: int = 20,
     ) -> Mapping[str, Any]:
         """Convenience alias for query_search."""
         try:
-            return self.query_search(
-                query,
-                number_of_top_results=number_of_top_results,
-            )
+            return self.query_search(query, limit=limit)
         except SearchError as e:
             if e.status_code == 401:
                 raise SearchError(
