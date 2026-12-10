@@ -33,15 +33,19 @@ class Search:
         /,
         limit: int = 20,
         *,
+        offset: int = 0,
         include_pre_releases: bool = True,
         include_album_pre_releases: bool = True,
     ) -> Mapping[str, Any]:
-        """Search Spotify; limit is sent as numberOfTopResults."""
+        """Search Spotify; limit maps to numberOfTopResults and offset is passed through."""
         if not query:
             raise ValueError("Search query cannot be empty")
 
         if limit < 1:
             raise ValueError("limit must be greater than 0")
+
+        if offset < 0:
+            raise ValueError("offset cannot be negative")
 
         url = "https://api-partner.spotify.com/pathfinder/v2/query"
 
@@ -49,6 +53,7 @@ class Search:
             "variables": {
                 "query": query,
                 "numberOfTopResults": limit,
+                "offset": offset,
                 "includePreReleases": include_pre_releases,
                 "includeAlbumPreReleases": include_album_pre_releases,
             },
@@ -83,10 +88,16 @@ class Search:
         query: str,
         /,
         limit: int = 20,
+        *,
+        offset: int = 0,
     ) -> Mapping[str, Any]:
         """Convenience alias for query_search."""
         try:
-            return self.query_search(query, limit=limit)
+            return self.query_search(
+                query,
+                limit=limit,
+                offset=offset,
+            )
         except SearchError as e:
             if e.status_code == 401:
                 raise SearchError(
