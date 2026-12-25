@@ -15,10 +15,18 @@ __all__ = ["Search"]
 @enforce
 class Search:
     """
-    Search Spotify using the findTopResults operation used by Spotify Web.
+    Search Spotify using the findTopResults and searchDesktop operations.
     """
 
     __slots__ = ("base",)
+
+    _URL = "https://api-partner.spotify.com/pathfinder/v2/query"
+    _SEARCH_DESKTOP_HASH = (
+        "dd4baf2c2759133c5422531bda654eadd8363589991778e0496abb8b9d9a40bc"
+    )
+    _FIND_TOP_RESULTS_HASH = (
+        "d29c93cfb365f4e2b9502275d11cddbe752ceec13e2295c65a0b43c6a79823c2"
+    )
 
     def __init__(
         self,
@@ -26,6 +34,24 @@ class Search:
         client: TLSClient = TLSClient("chrome_120", "", auto_retries=3),
     ) -> None:
         self.base = BaseClient(client=client)
+
+    def _post_search(self, payload: dict[str, Any]) -> Mapping[str, Any]:
+        resp = self.base.client.post(
+            self._URL,
+            json=payload,
+            authenticate=True,
+        )
+
+        if resp.fail:
+            raise SearchError(
+                "Could not search Spotify",
+                resp.error.string,
+            )
+
+        if not isinstance(resp.response, Mapping):
+            raise SearchError("Invalid JSON response")
+
+        return resp.response
 
     def query_search(
         self,
@@ -39,7 +65,7 @@ class Search:
         include_album_pre_releases: bool = True,
     ) -> Mapping[str, Any]:
         """
-        Search Spotify.
+        Search Spotify using findTopResults (Spotify Web).
 
         Both limit and number_of_top_results are accepted for compatibility.
         number_of_top_results, when supplied, takes precedence over limit.
@@ -59,8 +85,6 @@ class Search:
         if offset < 0:
             raise ValueError("offset cannot be negative")
 
-        url = "https://api-partner.spotify.com/pathfinder/v2/query"
-
         payload = {
             "variables": {
                 "query": query,
@@ -73,27 +97,81 @@ class Search:
             "extensions": {
                 "persistedQuery": {
                     "version": 1,
-                    "sha256Hash": "d29c93cfb365f4e2b9502275d11cddbe752ceec13e2295c65a0b43c6a79823c2",
+                    "sha256Hash": self._FIND_TOP_RESULTS_HASH,
                 }
             },
         }
 
-        resp = self.base.client.post(
-            url,
-            json=payload,
-            authenticate=True,
-        )
+        return self._post_search(payload)
 
-        if resp.fail:
-            raise SearchError(
-                "Could not search Spotify",
-                resp.error.string,
-            )
+    def search_desktop(
+        self,
+        query: str,
+        /,
+        limit: int = 10,
+        *,
+        offset: int = 0,
+        number_of_top_results: int = 5,
+        include_audiobooks: bool = True,
+        include_artist_has_concerts_field: bool = False,
+        include_pre_releases: bool = True,
+        include_album_pre_releases: bool = False,
+        include_authors: bool = False,
+        include_episode_content_ratings_v2: bool = True,
+        is_prefix: bool | None = None,
+        section_filters: list[str] | None = None,
+    ) -> Mapping[str, Any]:
+        """
+        Search Spotify using the searchDesktop operation.
 
-        if not isinstance(resp.response, Mapping):
-            raise SearchError("Invalid JSON response")
+        Returns the full search response, including available sections such as
+        tracksV2, albumsV2, artists and playlists.
 
-        return resp.response
+        The default arguments match the captured Spotify Desktop request.
+        """
+        if not query or not query.strip():
+            raise ValueError("Search query cannot be empty")
+
+        if limit < 1:
+            raise ValueError("limit must be greater than 0")
+
+        if number_of_top_results < 0:
+            raise ValueError("number_of_top_results cannot be negative")
+
+        if offset < 0:
+            raise ValueError("offset cannot be negative")
+
+        payload = {
+            "variables": {
+                "searchTerm": query,
+                "offset": offset,
+                "limit": limit,
+                "numberOfTopResults": number_of_top_results,
+                "includeAudiobooks": include_audiobooks,
+                "includeArtistHasConcertsField": (
+                    include_artist_has_concerts_field
+                ),
+                "includePreReleases": include_pre_releases,
+                "includeAlbumPreReleases": include_album_pre_releases,
+                "includeAuthors": include_authors,
+                "includeEpisodeContentRatingsV2": (
+                    include_episode_content_ratings_v2
+                ),
+                "isPrefix": is_prefix,
+                "sectionFilters": (
+                    section_filters if section_filters is not None else ["GENERIC"]
+                ),
+            },
+            "operationName": "searchDesktop",
+            "extensions": {
+                "persistedQuery": {
+                    "version": 1,
+                    "sha256Hash": self._SEARCH_DESKTOP_HASH,
+                }
+            },
+        }
+
+        return self._post_search(payload)
 
     def search(
         self,
@@ -111,6 +189,36 @@ class Search:
                 limit=limit,
                 offset=offset,
                 number_of_top_results=number_of_top_results,
+            )
+        except SearchError as e:
+            if e.status_code == 401:
+                raise SearchError(
+                    "Re-authentication required",
+                    e.status_code,
+                ) from e
+            raise SearchError(
+                "Search error occurred",
+                e.error,
+            ) from e
+
+    def desktop_search(
+        self,
+        query: str,
+        /,
+        limit: int = 10,
+        *,
+        offset: int = 0,
+        number_of_top_results: int = 5,
+        **kwargs: Any,
+    ) -> Mapping[str, Any]:
+        """Alias for search_desktop."""
+        try:
+            return self.search_desktop(
+                query,
+                limit=limit,
+                offset=offset,
+                number_of_top_results=number_of_top_results,
+                **kwargs,
             )
         except SearchError as e:
             if e.status_code == 401:
